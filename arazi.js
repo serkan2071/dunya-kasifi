@@ -12,9 +12,11 @@
     const rgb = h => { const n = parseInt(h.slice(1), 16), c = new T.Color(); c.r = (n >> 16) / 255; c.g = (n >> 8 & 255) / 255; c.b = (n & 255) / 255; return c; };
     const nf = n => new Intl.NumberFormat('tr-TR').format(Math.round(n));
     const cv = document.createElement('canvas'); cv.className = 'arzc';
-    const ren = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+    const ren = new T.WebGLRenderer({ canvas: cv, antialias: (window.ARZ.hafif | 0) < 2, powerPreference: 'high-performance' });
+    // telefon ekran kartını geri alabilir (bellek darlığı, uygulama arkada kalması): beyaz tuval hemen gizlenir, sayfa yeni bir motor kurar
+    let olu = false; cv.addEventListener('webglcontextlost', () => { if (olu) return; olu = true; cv.style.display = 'none'; setTimeout(() => { if (window.ARZ.koptu) window.ARZ.koptu(); }, 0); });
     ren.outputColorSpace = T.LinearSRGBColorSpace; ren.autoClear = false;
-    const DPR = Math.min(2, devicePixelRatio || 1, Math.max(.9, Math.sqrt((zayif ? 1.5e6 : 2.6e6) / Math.max(1, innerWidth * innerHeight)))), ENAZ = Math.min(DPR, zayif ? 1.05 : .9); let dpr = DPR; ren.info.autoReset = false;
+    const hafif = window.ARZ.hafif | 0; const DPR = Math.min(2, devicePixelRatio || 1, Math.max(.9, Math.sqrt((hafif ? 1e6 : zayif ? 1.5e6 : 2.6e6) / Math.max(1, innerWidth * innerHeight)))), ENAZ = Math.min(DPR, zayif ? 1.05 : .9); let dpr = DPR; ren.info.autoReset = false;
     const sG = new T.Scene(), sS = new T.Scene(), sB = new T.Scene(), sK = new T.Scene();
     const cam = new T.PerspectiveCamera(34, 1, .01, 2000), TAN = Math.tan(17 * RAD);
 
@@ -264,7 +266,7 @@ const bgU = { a: { value: rgb('#02040a') }, b: { value: rgb('#0a1424') }, g: { v
     /* ---- döngü ---- */
     let atla = 0, sonC = 0, sonF = 0, golT = 9, golS = true, golY = false;
     function kare(ms) {
-      if (!host) { calis = 0; return; } requestAnimationFrame(kare); const t = ms / 1000, ham = t - last, dt = Math.min(.05, ham || .016); last = t; if (document.hidden || host._dur && host._dur()) { OL.n = 0; sonF = 0; return; }
+      if (!host || olu) { calis = 0; return; } requestAnimationFrame(kare); const t = ms / 1000, ham = t - last, dt = Math.min(.05, ham || .016); last = t; if (document.hidden || host._dur && host._dur()) { OL.n = 0; sonF = 0; return; }
       if (kl.yari && mode === 'yapi') { bir += ham; if (ms - sonC < 24) return; } sonC = ms; const dg = kl.yari && mode === 'yapi' ? Math.min(.06, bir) : dt; bir = 0; now += dg; const c0 = performance.now(); adim(dg);
       if (mode === 'kure' && !oynuyor() && ++atla % 5) { sonF = 0; return; } ciz(); if (sonF) olc(ms - sonF, performance.now() - c0); sonF = ms;
     }
@@ -296,7 +298,7 @@ const bgU = { a: { value: rgb('#02040a') }, b: { value: rgb('#0a1424') }, g: { v
     }
     function ciz() { ren.info.reset(); ren.clear(); if (mode === 'yapi' && fkA >= 1) { ren.render(fkSahne(), gcK); if (gecisAl.a) ren.render(gcS, gcK); return; } ren.render(sB, cam); if (!duzlem && K && K.g.visible) ren.render(sK, cam); ren.render(mode === 'yapi' ? ys.s : duzlem ? sS : sG, cam); if (mode === 'yapi' && fkA > 0) ren.render(fkSahne(), gcK); if (gecisAl.a) ren.render(gcS, gcK); }
     const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => boyut()) : null;
-    function bagla(h) { if (host === h) { boyut(); return; } if (host && ro) ro.unobserve(host); host = h; if (h) { h.prepend(cv); if (ro) ro.observe(h); boyut(); if (!calis) { calis = 1; last = performance.now() / 1000; requestAnimationFrame(kare); } } else cv.remove(); }
+    function bagla(h) { if (olu) throw new Error('motor kapandı'); if (host === h) { boyut(); return; } if (host && ro) ro.unobserve(host); host = h; if (h) { h.prepend(cv); if (ro) ro.observe(h); boyut(); if (!calis) { calis = 1; last = performance.now() / 1000; requestAnimationFrame(kare); } } else cv.remove(); }
     function sahne(o) { const old = st; st = o; if (o) sS.add(o.g); if (old) { sS.remove(old.g); cop(old.g); } }
 
     /* ---- ülke paketi ---- */
@@ -915,7 +917,7 @@ float ic=k.r*(en.x>150.?.62:mix(.40,.46,yak)),ke=k.g*mix(1.,.0,yak),di=mix(bn*.5
 
     /* ---- dalgalanan bayraklar ---- */
     const bdk = new Map();
-    const bayrakDoku = src => { if (/^data:image\/svg/.test(src) && !/%3Csvg[^%]*?(%20|\s)width/i.test(src.slice(0, 200))) src = src.replace(/%3Csvg/i, '%3Csvg width="1152" height="768" preserveAspectRatio="none"'); let p = bdk.get(src); if (!p) { p = window.ARZ.bdoku ? window.ARZ.bdoku(src, T) : new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 1152; c.height = 768; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, 1152, 768); const t = new T.CanvasTexture(c); t.anisotropy = 8; ok(t); }; im.onerror = no; im.src = src; }); p = p.then(t => { t.keep = true; return t; }); bdk.set(src, p); p.catch(() => bdk.delete(src)); if (bdk.size > 24) { const k = bdk.keys().next().value; bdk.get(k).then(t => t.dispose()).catch(() => {}); bdk.delete(k); } } return p; };
+    const bayrakDoku = src => { if (/^data:image\/svg/.test(src) && !/%3Csvg[^%]*?(%20|\s)width/i.test(src.slice(0, 200))) src = src.replace(/%3Csvg/i, '%3Csvg width="1152" height="768" preserveAspectRatio="none"'); let p = bdk.get(src); if (!p) { p = window.ARZ.bdoku ? window.ARZ.bdoku(src, T) : new Promise((ok, no) => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = zayif ? 768 : 1152; c.height = c.width / 1.5; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); const t = new T.CanvasTexture(c); t.anisotropy = 8; ok(t); }; im.onerror = no; im.src = src; }); p = p.then(t => { t.keep = true; return t; }); bdk.set(src, p); p.catch(() => bdk.delete(src)); if (bdk.size > (zayif ? 7 : 24)) { const k = bdk.keys().next().value; bdk.get(k).then(t => t.dispose()).catch(() => {}); bdk.delete(k); } } return p; };
     async function bayrakAc(h, sec) {
       const tok = ulkeAc.t = {}, D = await Promise.all(sec.src.map(bayrakDoku)); if (tok !== ulkeAc.t || sec.iptal && sec.iptal()) return false; bagla(h);
       const n = D.length, g = new T.Group(), dik = fr.w < fr.h * 1.5 && n > 2, per = dik ? 2 : n, sat = Math.ceil(n / per), ar = 3.75, P = [], metal = new T.ShaderMaterial({ uniforms: { sun: I.sun }, vertexShader: 'varying vec3 n,w;void main(){n=normalize(mat3(modelMatrix)*normal);vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: 'uniform vec3 sun;varying vec3 n,w;void main(){vec3 N=normalize(n),V=normalize(cameraPosition-w),R=reflect(-V,N);float e=smoothstep(-.2,.9,R.y);vec3 c=mix(vec3(.20,.23,.28),vec3(.86,.90,.95),e);c+=pow(max(dot(R,sun),0.),40.)*.9;gl_FragColor=vec4(c*(.72+.28*N.z),1.);}' });
@@ -926,10 +928,24 @@ float ic=k.r*(en.x>150.?.62:mix(.40,.46,yak)),ke=k.g*mix(1.,.0,yak),di=mix(bn*.5
       sahne({ g }); duzlem = true; mode = 'bayrak'; kill('saat'); saatAd = 'gunduz'; Z.el = 34; Z.az = -152; bgSet('#12304f', '#5f93c2'); const wT = per * ar - .3, hT = sat * 2.75 + .5; stFit = [Math.max(3.7, wT) * 1.06, hT + .15, (sat - 1) * 2.75 / 2 + .12]; g.position.x = 0; zoom = 1; GO.p = 86; GO.az = 0; GO.lat = GO.lon = 0; GO.sm = .5; aim(); oturt({ az: -9, d: .08 }); inter = now; st.salin = 1; st.az = 0;
       pinsSet(sec.kap, sec.etiket ? P.map((q, i) => ({ sabit: 1, obj: q, pos: new T.Vector3(1.5, -.83, .3), k: 'alt bay', html: sec.etiket(i), go: sec.go ? () => sec.go(i) : 0 })) : []); return true;
     }
+    /** ekranda olmayan her şeyi ekran kartından siler: yapılar, gökyüzleri, odalar, bayraklar, Türkiye haritası. Küre kalır */
+    function bosalt(hepsi) {
+      if (mode === 'yapi' && !hepsi) return 0; if (bel) belSon(); const Y = window.YAPI, sil = q => q && Promise.resolve(q).then(t => t && t.dispose && t.dispose()).catch(() => {});
+      if (yp) { yp.g.removeFromParent(); yp = null; } if (odY) { odY.removeFromParent(); odY = null; } if (Y && Y.bosalt) Y.bosalt();
+      for (const q of FK.values()) q.then(o => { for (const a in o || {}) { o[a].m.dispose(); o[a].d.dispose(); } }).catch(() => {}); FK.clear(); fkU.m.value = fkU.d.value = null; fkA = 0;
+      cevU.pano.value = null; for (const k in CD) { const q = CD[k]; delete CD[k]; if (q) q.then(t => { if (t) { t.dispose(); if (t.image && t.image.close) t.image.close(); } }).catch(() => {}); }
+      odR.value = null; for (const k in odC) { sil(odC[k]); delete odC[k]; }
+      if (ys && ys.gun.shadow.map) { ys.gun.shadow.map.dispose(); ys.gun.shadow.map = null; golS = true; }
+      if (mode !== 'bayrak') { for (const q of bdk.values()) sil(q); bdk.clear(); }
+      if (mode !== 'harita' && HV) { for (const t of [HV.yuk, HV.su, HV.zem, HV.il]) t.dispose(); HV.ust.dispose(); HV.yan.dispose(); hrt = null; }
+      if (!gecisAl.a && gc) { gc.dispose(); gc = null; gcU.m.value = null; } return 1;
+    }
+    /** motoru bırakır: yerine yenisi kurulacak */
+    function kapat() { olu = true; const son = () => { for (const o of [...tws]) { tws.delete(o); try { o.fn(o.ez(1), 1); } catch (e) { /* sahne kapandı */ } } }; son(); let n = 0; const iv = setInterval(() => { son(); if (++n > 50) clearInterval(iv); }, 120); try { birak(); sahne(null); kurePin(document.body, []); bosalt(1); ren.dispose(); ren.forceContextLoss(); } catch (e) { console.warn(e); } cv.remove(); }
     function birak() { ulkeAc.t = {}; pinsSet(document.body, []); bagla(null); mode = null; ptr.clear(); }
     const kure = { kur: kureKur, ac: kureAc, renk: kureRenk, vur: kureVur, mod: kureMod, pin: kurePin, async yukle(ad, u) { const t = await resim(u); t.sakli = true; if (ad === 'ki') { t.magFilter = t.minFilter = T.NearestFilter; t.generateMipmaps = false; t.anisotropy = 1; if (ren.capabilities.isWebGL2) { t.format = T.RedFormat; t.unpackAlignment = 1; } } while (ptr.size) await sonraki(); ren.initTexture(t); if (ad === 'ki' && t.image && t.image.close) t.image.close(); return t; }, async doku(ad, u) { const t = await kure.yukle(ad, u); kureDoku(ad, t); return t; }, bagla(ad, t) { t.sakli = true; kureDoku(ad, t); },
       get yer() { return { lat: C.lat, lng: ((C.lon + 180) % 360 + 360) % 360 - 180, altitude: KK.d2a(Math.exp(C.d)) }; }, uc: (la, lo, alt, sn) => { if (mode !== 'kure') { K.son = [la, lo, KK.a2d(alt)]; return Promise.resolve(); } K.don = false; return uc2(la, lo, KK.a2d(alt), sn); }, don(v) { if (K) { K.don = v; K.kirli = 3; } }, kaydir(x, y) { if (!K) return; K.kaydir = [x, y]; aim(); K.kirli = 9; }, set tik(f) { K.tik = f; }, nokta: kureYer, devKur, devYil, devSil, devSig, devFark, get suruyor() { return ptr.size > 0; }, bulut(v) { K.bulut = v; }, get var() { return !!K; } };
-    return { yapiVar, kure, yukseklik, get dpr() { return dpr; }, get host() { return host; }, kaplama, sutunlar, haritaAc, haritaMod, haritaYer, haritaOdak(la, lo) { if (hrt) { hrt.od = la === undefined ? null : [hrt.m.x(lo), hrt.m.z(la)]; GO.sm = .5; if (mode === 'harita') aim(); } }, bayrakAc, yer, ulkeAc, dagAc, yapiAc, yapiAdim, yapiDon, yapiAyir, belgesel, belGit, belDurum, belDon, belSon, belHazirla, kurHazirla, yapiIsik, yapiOn, yapiEtiket, olcum, gecis: gecisAl, get yapi() { return yp; }, get yapiIsigi() { return yiAd; }, kiyas, hikaye, git, birak, gorunum, ulkeSil, boyut, onden: ulkePack, get gor() { return gor; }, get mode() { return mode; }, get ulke() { return L && L.id; }, _: { get fr() { return fr; }, adim, ciz, C, GO, ren, cam, Z, get K() { return K; }, kU, get L() { return L; }, get hrt() { return hrt; }, get pins() { return pins; } } };
+    return { bosalt, kapat, get olu() { return olu; }, yapiVar, kure, yukseklik, get dpr() { return dpr; }, get host() { return host; }, kaplama, sutunlar, haritaAc, haritaMod, haritaYer, haritaOdak(la, lo) { if (hrt) { hrt.od = la === undefined ? null : [hrt.m.x(lo), hrt.m.z(la)]; GO.sm = .5; if (mode === 'harita') aim(); } }, bayrakAc, yer, ulkeAc, dagAc, yapiAc, yapiAdim, yapiDon, yapiAyir, belgesel, belGit, belDurum, belDon, belSon, belHazirla, kurHazirla, yapiIsik, yapiOn, yapiEtiket, olcum, gecis: gecisAl, get yapi() { return yp; }, get yapiIsigi() { return yiAd; }, kiyas, hikaye, git, birak, gorunum, ulkeSil, boyut, onden: ulkePack, get gor() { return gor; }, get mode() { return mode; }, get ulke() { return L && L.id; }, _: { get fr() { return fr; }, adim, ciz, C, GO, ren, cam, Z, get K() { return K; }, kU, get L() { return L; }, get hrt() { return hrt; }, get pins() { return pins; } } };
   }
-  window.ARZ = { destek, hazir, get c() { return cekirdek; } }; // ARZ.ilk: hatırlanan çözünürlük, ARZ.kalite: değişince
+  window.ARZ = { destek, hazir, get c() { return cekirdek; }, /** kopan motorun yerine yenisi */ yenile() { const e = cekirdek; hz = null; if (e) e.kapat(); cekirdek = null; return hazir(); } }; // ARZ.ilk: hatırlanan çözünürlük, ARZ.kalite: değişince
 })();

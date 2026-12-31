@@ -191,11 +191,14 @@ function initGlobe(){
  globeEl._dur=()=>gDur||view!=='globe'&&view!=='wonders'&&view!=='tarih';globeEl._fr=arzFr;
  G={pointOfView(v,ms){if(v===undefined)return KR?KR.yer:{lat:34,lng:30,altitude:2.1};if(KR){const y=KR.yer;KR.uc(v.lat==null?y.lat:v.lat,v.lng==null?y.lng:v.lng,v.altitude||y.altitude,RM?0:(ms||0)/1000)}return G},globeOffset(o){KR&&KR.kaydir(o[0],o[1]);return G},pauseAnimation(){gDur=1},resumeAnimation(){gDur=0},controls:()=>({set autoRotate(v){KR&&KR.don(v)}})};
  try{ARZ.ilk=JSON.parse(sessionStorage.getItem('dk.akis')||'null')}catch(e){}ARZ.kalite=d=>{try{sessionStorage.setItem('dk.akis',JSON.stringify(d))}catch(e){}};
- ARZ.hazir().then(c=>{const k=c.kure;k.kur({sinir:sinirKur(),nokta:SMALL.map(d=>d.ll)});KR=k;KR.tik=(la,lo)=>{const id=pickLL(la,lo);if(id)tapCountry(id)};KR.ac(globeEl);KR.uc(34,30,innerWidth<innerHeight?3:2.45,0);KR.don(!RM);KR.bulut(!YAVAS);applyMode();setLayers();offsetGlobe();kureUzeri();
+ ARZ.hafif=+(sessionStorage.getItem('dk.hafif')||0)|0;ARZ.hazir().then(kurK).catch(e=>{console.warn(e);globeEl.classList.add('hazir');globeEl.insertAdjacentHTML('beforeend','<p class="kyok">3D dünya açılamadı. Bağlantını kontrol edip sayfayı yenile. Ülkelere aşağıdaki listeden de gidebilirsin.</p>')})}
+let KDON=null;
+/** küreyi motora kurar; motor yenilenince de çağrılır, KDON kalınan yerdir */
+function kurK(c){const k=c.kure;k.kur({sinir:sinirKur(),nokta:SMALL.map(d=>d.ll)});KR=k;KR.tik=(la,lo)=>{const id=pickLL(la,lo);if(id)tapCountry(id)};KR.ac(globeEl);const kd=KDON;KDON=null;if(kd)KR.uc(kd.lat,kd.lng,kd.altitude,0);else KR.uc(34,30,innerWidth<innerHeight?3:2.45,0);KR.don(!RM&&!kd);KR.bulut(!YAVAS&&!ARZ.hafif);applyMode();setLayers();offsetGlobe();kureUzeri();
   const m=S.mode||'real';Promise.all([kTex('gun',m==='color'?'img/earth-2k.jpg':texFor(m)),kTex('ki','img/ulke-id.png').then(t=>KR.bagla('ki',t)),kTex('yu','img/yuk.jpg').then(t=>KR.bagla('yu',t))]).then(()=>globeEl.classList.add('hazir')).catch(()=>globeEl.classList.add('hazir'));
-  kTex('is','img/lights.jpg').then(t=>KR.bagla('is',t)).catch(()=>{});if(!YAVAS)setTimeout(()=>kTex('bu','img/bulut.jpg').then(t=>KR.bagla('bu',t)).catch(()=>{}),500);
+  kTex('is','img/lights.jpg').then(t=>KR.bagla('is',t)).catch(()=>{});if(!YAVAS&&!ARZ.hafif)setTimeout(()=>kTex('bu','img/bulut.jpg').then(t=>KR.bagla('bu',t)).catch(()=>{}),500);
   if(BIG&&!COARSE&&!YAVAS)setTimeout(()=>kTex('gun','img/earth-4k.jpg').then(()=>{HQ=true;if(/real|now/.test(S.mode||'real'))applyMode()}).catch(()=>{}),900);
-  if(sel)arzAc(sel)}).catch(e=>{console.warn(e);globeEl.classList.add('hazir');globeEl.insertAdjacentHTML('beforeend','<p class="kyok">3D dünya açılamadı. Bağlantını kontrol edip sayfayı yenile. Ülkelere aşağıdaki listeden de gidebilirsin.</p>')})}
+  if(sel)arzAc(sel)}
 function fly(lat,lng,alt,ms=1400){if(!KR)return;KR.uc(lat,lng,alt,RM?0:Math.min(ms,1700)/1000)}
 const COARSE=matchMedia('(pointer:coarse)').matches;
 let PIX=null;
@@ -824,7 +827,7 @@ function trRekBars(){const d=TRD;const put=(id,L,k,f,cls)=>{const mx=Math.max(..
 function trProd(){}
 
 const donusSuz=()=>{const c=A3C();if(RM||sel||!KR||!c||c.host!==globeEl||c.mode!=='kure'||yIsaret)return;const y=KR.yer,a=y.altitude;if(a>1.2)requestAnimationFrame(()=>{if(view!=='globe'||sel)return;KR.uc(y.lat,y.lng-7,a*.80,0);KR.uc(y.lat,y.lng,a,950)})};
-function openView(v){const _ev=view;if(v!=='yapi')yapKapat();if(v!=='tarih'&&document.body.classList.contains('tarih')){view=v;tarihKapat()}if(v!=='bilim')bilKapat();view=v;setTimeout(sunChip,0);if(v!=='facts'&&$('#feed'))closeFeed();if(v!=='tr'&&$('#trv'))closeTR();$$('.sheet.on').forEach(s=>{if(s.id==='v-'+v)return;s.classList.remove('on');if(!RM){s.classList.add('out');setTimeout(()=>s.classList.remove('out'),230)}});$('#shade').classList.toggle('on',v!=='globe');$$('#nav button').forEach(b=>b.dataset.v&&b.setAttribute('aria-current',b.dataset.v===(v==='bilim'?'tarih':v)));navSec();
+function openView(v){const _ev=view;if(_ev==='flags'&&v!=='flags')kpHafifle(5000);if(v!=='yapi')yapKapat();if(v!=='tarih'&&document.body.classList.contains('tarih')){view=v;tarihKapat()}if(v!=='bilim')bilKapat();view=v;setTimeout(sunChip,0);if(v!=='facts'&&$('#feed'))closeFeed();if(v!=='tr'&&$('#trv'))closeTR();$$('.sheet.on').forEach(s=>{if(s.id==='v-'+v)return;s.classList.remove('on');if(!RM){s.classList.add('out');setTimeout(()=>s.classList.remove('out'),230)}});$('#shade').classList.toggle('on',v!=='globe');$$('#nav button').forEach(b=>b.dataset.v&&b.setAttribute('aria-current',b.dataset.v===(v==='bilim'?'tarih':v)));navSec();
  if(findMode&&v!=='globe'){findMode=null;refreshPolys()}
  if(v==='globe'){showW=false;setLayers();arzGeri();if(_ev!=='globe')donusSuz();return}
  if(v==='facts'){$('#shade').classList.remove('on');openFeed();return}
@@ -1233,7 +1236,7 @@ const YDON={facts:'İlginç',games:'Oyunlar',bilim:'Bilim',tarih:'Tarih'},DFILM=
 function yapEkran(){const o0=YS.bek,o=o0||{};YS.bek=null;YS.acik=1;arzT=null;YS.ne=YDON[YS.nerden]?YS.nerden:0;YS.nerden=0;document.body.classList.add('yapon');document.body.classList.remove('yucus');yEl.classList.add('on');if(!o0){YS.gl=1;yGaleri();return}YS.gal=YS.gl=0;yMod(o.mod||'vitrin',o)}
 /** bütün yapılar: seçilene kadar hiçbir 3D model inmez */
 function yGaleri(){yDur();YS.tok=null;YS.gal=1;YS.gl=1;YS.mod='vitrin';yEl.dataset.m='vitrin';document.body.classList.remove('yapim');yEl.classList.remove('bek','yukl');yHepsi(1);if(typeof geriYaz==='function')geriYaz()}
-function yapKapat(){if(!YS.acik)return;YS.acik=0;YS.tok=null;yDur();YS.ne=null;yEl.classList.remove('on','bek','hazir');$('#yhep').hidden=true;document.body.classList.remove('yapon','yapim')}
+function yapKapat(){if(!YS.acik)return;YS.acik=0;kpHafifle(7000);YS.tok=null;yDur();YS.ne=null;yEl.classList.remove('on','bek','hazir');$('#yhep').hidden=true;document.body.classList.remove('yapon','yapim')}
 /** küreye dönüş: kamera yapının olduğu yerden geri çekilir */
 function yapCik(){sTap();const y=YS.y,s=sel;if(YS.ne){ydHazir();openView(YS.ne);return}openView('globe');if(!s&&KR&&y.la!=null){KR.uc(y.la,y.lo,.55,0);KR.uc(y.la,y.lo,innerWidth<innerHeight?2.6:2,RM?0:1.5);yIsaret=y.id;setLayers();setTimeout(()=>{if(yIsaret===y.id){yIsaret=null;$$('#kpin .yk1').forEach(e=>e.classList.remove('yk1'))}},7000)}}
 let yIsaret=null;
@@ -1460,7 +1463,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#giris [data-g]'
 let yeniGun=0;const GIR=[['TUR','Kapadokya'],['KEN','Savanda gün batımı'],['JPN','Kawaguchi Gölü'],['ISL','Skógafoss'],['EGY','Sfenks ve piramit'],['TUR','Kız Kulesi']];let girN=0,girT=0;
 function girisHazir(){const g=$('#giris');if(!g){return}const l=Math.floor(S.xp/LV)+1;
  if(S.xp>0){g.querySelector('.gbas b').textContent='Keşfe devam et';$('#lmsg').textContent=`Kaşif seviyen ${l}. Kaldığın yerden devam edebilirsin.`}else $('#lmsg').textContent='';
- g.classList.add('hazir');gPause(1);window.girisAc=girisAc;if(window.girisIs){girisAc(window.girisIs);return}
+ g.classList.add('hazir');gPause(1);window.girisAc=girisAc;{let d=null;try{d=sessionStorage.getItem('dk.don');sessionStorage.removeItem('dk.don')}catch(e){}if(d)window.girisIs=d}if(window.girisIs){girisAc(window.girisIs);return}
  const L=GIR.map(([id,ad])=>{const x=yerler(id).find(q=>q.n===ad);return x&&{x,id}}).filter(Boolean),hs=g.querySelector('.gfoto');if(!L.length)return;
  const E=fotoAl(hs);if(!E)return;E.fr=(W,H)=>W>H?{x:W*.3,y:0,w:W*.7,h:H}:{x:0,y:0,w:W,h:H*.62};E.dur=()=>!hs.isConnected||document.hidden;
  const git=i=>{if(!hs.isConnected)return;girN=i%L.length;const o=L[girN];fotoVer(E,o.x).then(ok=>{if(!ok||!hs.isConnected)return;hs.classList.add('canli');const y=g.querySelector('.gyer');y.innerHTML=`<b>${esc(o.x.n)}, ${esc(CM[o.id].n)}</b><span>Fotoğraf: ${esc(o.x.p.author)} · ${esc(o.x.p.license)}</span>`;y.dataset.g='ulke:'+o.id+':'+o.x.n;yHazir(L[(girN+1)%L.length].x);girT=setTimeout(()=>git(girN+1),7000)}).catch(()=>{girT=setTimeout(()=>git(girN+1),7000)})};
@@ -1484,7 +1487,7 @@ const thSira=(k,o)=>1+TRD.il.filter(q=>(q[k]||0)>(o[k]||0)).length;
 function tr3Ac(host){const w0=host.querySelector('.trwait')||(host.insertAdjacentHTML('beforeend','<div class="trwait"></div>'),host.querySelector('.trwait'));w0.textContent='3D harita hazırlanıyor…';host.classList.add('tr3');const pin=document.createElement('div');pin.className='trpin';host.append(pin);const st=TR3={host,pin};
  host._dur=()=>view!=='tr'||!!STY||$('#modal').classList.contains('on');host._fr=(w,h)=>innerHeight<=520&&w>h*1.6?{x:w*.39,y:40,w:w*.6,h:h-56}:{x:6,y:w<600?74:62,w:w-12,h:h-(w<600?132:120)};
  ARZ.hazir().then(c=>{if(TR3!==st)return;return c.haritaAc(host,{kap:pin,il:TRD.il,shp:TRD.shp,iptal:()=>TR3!==st||view!=='tr',acildi:()=>{host.querySelector('.trwait')?.remove();host.classList.add('acik')},dokun:p=>{sTap();st.elle=1;trSel(p)}}).then(ok=>{if(ok&&TR3===st){st.ok=1;tr3Yenile()}})}).catch(e=>{console.warn(e);if(TR3===st){tr3Kapat();const w=host.querySelector('.trwait');if(w)w.textContent='3D harita açılamadı. Bağlantını kontrol edip yeniden dene.'}})}
-function tr3Kapat(){const st=TR3;TR3=null;if(!st)return;const c=A3C();if(c&&c.host===st.host)c.birak()}
+function tr3Kapat(){const st=TR3;TR3=null;if(!st)return;kpHafifle(5000);const c=A3C();if(c&&c.host===st.host)c.birak()}
 const tr3Il=(la,lo)=>TRD.il.find(o=>(TRD.shp[o.plk]||[]).some(r=>inRing(r,lo,la)));
 /** ilin haritadaki yuvarlak gerçek fotoğrafı */
 const ilFoto=o=>{const x=sehirYer('TUR',o.n)[0];return x&&x.k};
@@ -1736,7 +1739,7 @@ function blListe(){blDur();BLS.k=null;BLS.tok=null;blEl.classList.remove('kisi',
  l.innerHTML=icRaf()+`<div class="blb"><h2>Dünyayı değiştiren insanlar</h2><p>Birine dokun, buluşu canlansın.${n?` ${n}/${BLK.length} tanıştın.`:''}</p></div><div class="blg">${BLK.map(k=>`<button data-bl="${k.id}">${blRes(k)}<b>${esc(k.n)}${g[k.id]?' <em>✓</em>':''}</b><span>${esc(k.b)}</span><small>${esc(k.t)}</small></button>`).join('')}</div>`;l.scrollTop=BLS.st||0;geriYaz();blSek()}
 function blSek(){const t=blEl.querySelector('.tgr'),b=t.querySelector('[aria-selected=true]');if(b)t.scrollLeft=b.offsetLeft-t.offsetLeft-(t.clientWidth-b.offsetWidth)/2}
 function bilAc(){document.body.classList.add('bilim');blEl.classList.add('on');arzGeri();sel=null;hover=null;hideTip&&hideTip();const k=BLS.ist;BLS.ist=0;if(k)blAc(k);else blListe()}
-function bilKapat(){if(!document.body.classList.contains('bilim'))return;blDur();BLS.tok=null;BLS.k=null;document.body.classList.remove('bilim');blEl.classList.remove('on','kisi','bek')}
+function bilKapat(){if(!document.body.classList.contains('bilim'))return;kpHafifle(7000);blDur();BLS.tok=null;BLS.k=null;document.body.classList.remove('bilim');blEl.classList.remove('on','kisi','bek')}
 /** bir kişi: önce resim ve yazı görünür, 3D model arkadan gelir */
 async function blAc(id,yon=0){const i=BLK.findIndex(k=>k.id===id);if(i<0)return;if(!BLS.k)BLS.st=$('#bll').scrollTop;blDur();const k=BLS.k=BLK[i],tok=BLS.tok={};BLS.i=i;BLS.par=0;blEl.classList.add('kisi','bek');const p=$('#blp');p.hidden=false;blYaz();p.scrollTop=0;
  const po=blEl.querySelector('.blpo .blr');po.style.backgroundPosition=`${k.s[0]}% ${k.s[1]}%`;geriYaz();blSek();doldur();S.bil=S.bil||{};
@@ -1841,7 +1844,7 @@ function icYer(){if(!icAcik())return;const w=innerWidth,h=innerHeight,g=getCompu
 /** dik ekranda görüntünün önemli yeri ortalanır; kenarları da gereken sahnelerde tamamı sığdırılır */
 function icOda(hemen){const v=icV(),s=ICF[ICS.i].s[Math.max(0,ICS.j)],W=ICS.w,H=ICS.h,vw=ICS.vw,vh=vw*.75,k=s.tam&&vw>W*1.04?W/vw:1;v.style.transition=hemen||RM?'none':'';v.style.transform=k<1?`translate(0px,${((H-vh*k)/2).toFixed(1)}px) scale(${k.toFixed(4)})`:`translate(${(-(vw-W)*(s.ox??50)/100).toFixed(1)}px,${(-(vh-H)/2).toFixed(1)}px) scale(1)`}
 const icBirak=()=>{const v=icV();if(ICS.b&&ICS.b!=='var')URL.revokeObjectURL(ICS.b);ICS.b=null;ICS.n++;clearTimeout(ICS.t);const w=navigator.serviceWorker&&navigator.serviceWorker.controller,f=ICF[ICS.i];if(w&&f)w.postMessage({birak:'a/v/'+f.k+'.mp4'});return v};
-function icAc(k){const i=ICK[k];if(i==null)return;blDur();try{ySA.pause()}catch{}if(!icAcik())ICS.o=document.activeElement;const v=icBirak(),f=ICF[i];ICS.i=i;ICS.j=ICS.c=-1;icEl.classList.remove('bitti','durak','hata');icEl.classList.add('on','bekle');document.body.classList.add('icatta');
+function icAc(k){const i=ICK[k];if(i==null)return;kpHafifle(0);blDur();try{ySA.pause()}catch{}if(!icAcik())ICS.o=document.activeElement;const v=icBirak(),f=ICF[i];ICS.i=i;ICS.j=ICS.c=-1;icEl.classList.remove('bitti','durak','hata');icEl.classList.add('on','bekle');document.body.classList.add('icatta');
  icQ('.ics').innerHTML=f.s.map((s,j)=>`<button data-icj="${j}" style="width:${(s.d/f.s[f.s.length-1].q*100).toFixed(2)}%" aria-label="${j+1}. adım: ${esc(s.bas)}"><s><u></u></s><em>${esc(s.bas)}</em></button>`).join('');ICS.u=[...icEl.querySelectorAll('.ics button')];icQ('.icpa').innerHTML=icPar(k);v.poster='a/v/'+f.k+'.jpg';v.src='a/v/'+f.k+'.mp4';icSes();icYer();icYaz(1);icDug();icOyna();const n=ICS.n;ICS.t=setTimeout(()=>{if(n===ICS.n&&v.readyState<1&&!ICS.b)icButun()},9000);setTimeout(doldur,40);icQ('.icg').focus({preventScroll:true})}
 /** adım, altyazı ve ilerleme: saniyede on kez, yalnız değişen parçaya dokunur */
 function icYaz(hep){if(!icAcik()||icEl.classList.contains('hata'))return;const L=ICF[ICS.i].s,t=hep===1&&ICS.j<0?0:icV().currentTime;let j=0;while(j<L.length-1&&t>=L[j+1].t)j++;const s=L[j],C=s.c||[[s.t,s.m]];let c=0;while(c<C.length-1&&t>=C[c+1][0])c++;
@@ -1856,6 +1859,25 @@ addEventListener('resize',icYer);document.addEventListener('visibilitychange',()
 // film oynarken arkadaki 3D çizim durur
 setTimeout(()=>{const h=$('#blh');if(h&&h._dur){const d=h._dur;h._dur=()=>icAcik()||d()}},0);
 addEventListener('keydown',e=>{if(!icAcik())return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();icKapat()}else if(e.key===' '&&!e.target.closest('button:not(.icg)')){e.preventDefault();icQ('.icp').click()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();e.stopPropagation();icQ(`[data-ic=${e.key==='ArrowRight'?'son':'once'}]`).click()}},true);
+// ---- ekran kartı koparsa: beyaz ekran kalmaz, yeni motor kurulur ve kalınan yer yeniden açılır. Telefonda kullanılmayan görüntüler silinir ----
+const KP={is:0,L:[],t:0};
+const kpBek=ms=>new Promise(r=>setTimeout(r,ms)),kpGorun=()=>document.hidden?new Promise(r=>{const f=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',f);r()}};document.addEventListener('visibilitychange',f)}):0;
+/** açık ekranın 3D sahnesi yeni motorda yeniden kurulur; puan, sayfa ve adım olduğu gibi kalır */
+function kpAc(yil){if(STY){stTri(STY)}
+ if(view==='tarih'){KR.don(false);KR.mod('real');KR.bulut(false);const d=TRH.d;if(d)dvSec(d.id,1).then(()=>{if(TRH.d===d&&yil!=null&&TRH.kur)dvYila(yil)}).catch(()=>{})}
+ else if(view==='compare')renderCompare();
+ else if(view==='flags')bayCiz();
+ else if(view==='tr'&&TR3){const h=TR3.host;tr3Kapat();h.querySelectorAll('.trpin').forEach(e=>e.remove());h.classList.remove('acik');tr3Ac(h)}
+ else if(view==='bilim'&&BLS.k)blAc(BLS.k.id);
+ if(YS.acik&&!YS.gal&&YS.mod!=='bil')yGoster(0,YS.i||0)}
+function kpKart(a){let e=$('#kopkart');if(!a){if(e)e.remove();return}if(e&&e.dataset.a===String(a))return;if(!e){e=document.createElement('div');e.id='kopkart';e.setAttribute('role','status');document.body.append(e)}e.dataset.a=a;
+ e.innerHTML=a===1?'<i></i><p>Görüntü yenileniyor</p>':'<p>Telefonun 3D görüntüyü kapattı. Puanların duruyor.</p><button class="big">Yeniden aç</button>';const b=e.querySelector('button');if(b)b.onclick=()=>{try{sessionStorage.setItem('dk.don',view==='globe'&&sel?'ulke:'+sel:'v:'+(YS.acik?'yapi':view))}catch(x){}location.reload()}}
+ARZ.koptu=async()=>{if(KP.is)return;KP.is=1;const s=Date.now();KP.L=KP.L.filter(t=>s-t<18e4);KP.L.push(s);ARZ.hafif=Math.min(2,Math.max(ARZ.hafif|0,KP.L.length));try{sessionStorage.setItem('dk.hafif',ARZ.hafif)}catch(e){}
+ const y=KR&&KR.yer,yil=TRH.y,w=setTimeout(()=>{if(KP.is&&!document.hidden)kpKart(1)},900);globeEl.classList.remove('hazir');
+ for(const ms of[120,1200,4000,9000]){await kpBek(ms);await kpGorun();try{for(const k in GT)delete GT[k];const c=await ARZ.yenile();if(c.olu)continue;KDON=y;yOnS='';kurK(c);clearTimeout(w);kpKart(0);KP.is=0;kpAc(yil);return}catch(e){console.warn('3D yeniden kurulamadı',e&&e.message)}}
+ clearTimeout(w);KP.is=0;kpKart(2)};
+/** telefonda: yapıdan, bayraklardan ya da haritadan çıkınca biraz beklenir, geri dönülmezse görüntüleri silinir. Film açılırken hemen silinir */
+function kpHafifle(ms){clearTimeout(KP.t);if(!TEL)return;KP.t=setTimeout(()=>{const c=A3C();if(!c||KP.is)return;if(YS.acik||view==='bilim'&&BLS.k)return;if(c.bosalt())yOnS=''},ms)}
 // ---- kıyas ekranının ek bölümleri: hazır ikililer, yan yana bilgiler ----
 const KSI=[['dOSM','TUR','Dün ile bugün'],['dBSL','dOSM','İki büyük Türk devleti'],['dOSM','dSAF','Komşu ve rakip'],['dSSC','RUS','Dün ile bugün'],['dTIM','dOSM','Ankara’da savaştılar'],['dBRI','GBR','İmparatorluktan bugüne'],['dHUN','dGOK','Bozkırın iki devleti'],['dUYG','dGOK','Biri ötekinin yerini aldı'],['dKRH','dGAZ','Ceyhun’un iki yakası'],['dALT','RUS','Dün ile bugün'],['dBAB','IND','Dün ile bugün'],['RUS','VAT','En büyük ile en küçük'],['IND','CHN','En kalabalık ikili'],['TUR','GRC','Komşular'],['ROU','TCD','Bayrakları çok benzer'],['HTI','DOM','Aynı adayı paylaşır'],['ISL','EGY','Buz ile çöl'],['TUR','AZE','Dilleri yakın'],['NPL','CHN','Everest ikisinin sınırında']];
 document.addEventListener('click',e=>{const s=e.target.closest('[data-kssec]');if(s){ulAc(+s.dataset.kssec);return}if(e.target.closest('#ksara')){ulAc(1,0);$('#ulq').focus();return}if(e.target.closest('#ksmic')){ulAc(1,1);return}const k=e.target.closest('[data-ksi]');if(k){const[a,b]=k.dataset.ksi.split(':');ulCift(a,b)}});
